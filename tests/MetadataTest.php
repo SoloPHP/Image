@@ -52,6 +52,15 @@ final class MetadataTest extends TestCase
         self::assertSame(6, $metadata->orientation);
     }
 
+    public function testJpegOrientationIsReadEvenWhenAnotherApp1PrecedesExif(): void
+    {
+        $jpeg = $this->withExif(Format::Jpeg, Fixtures::tiff(6));
+        $xmp = "http://ns.adobe.com/xap/1.0/\0<x:xmpmeta/>";
+        $bytes = substr($jpeg, 0, 2) . "\xff\xe1" . pack('n', strlen($xmp) + 2) . $xmp . substr($jpeg, 2);
+
+        self::assertSame(6, Metadata::inspect($bytes)->orientation);
+    }
+
     public function testMissingMalformedAndOutOfRangeExifHaveDefaultOrientation(): void
     {
         foreach (Format::cases() as $format) {

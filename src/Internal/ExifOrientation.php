@@ -11,6 +11,16 @@ namespace Solo\Image\Internal;
  */
 final class ExifOrientation
 {
+    /** PHP returns only the first APP1. If XMP precedes EXIF, let ext-exif locate the later segment. */
+    public static function jpeg(string $bytes, ?string $app1): int
+    {
+        if ($app1 === null) {
+            return 1;
+        }
+
+        return self::read(str_starts_with($app1, "Exif\0\0") ? $app1 : $bytes);
+    }
+
     public static function read(string $bytes): int
     {
         if (str_starts_with($bytes, "Exif\0\0")) {

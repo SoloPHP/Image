@@ -97,6 +97,24 @@ final class FirstFrameTest extends TestCase
         Image::fromBytes(self::animation(10, 10, 0, 0), new Limits(maxPixels: 99), firstFrame: true);
     }
 
+    public function testOversizedCanvasIsRejectedBeforeParsingFrameData(): void
+    {
+        $bytes = Fixtures::animatedWebp(10000, 10000, []);
+
+        $this->expectException(ImageTooLargeException::class);
+        Image::fromBytes($bytes, firstFrame: true);
+    }
+
+    public function testTruncatedChunkAfterTheFirstFramesBitstreamIsRejected(): void
+    {
+        $still = Fixtures::encode(Fixtures::canvas(6, 4), Format::Webp);
+        $still .= 'EXTR' . pack('V', 10) . 'xx';
+        $bytes = Fixtures::animatedWebp(6, 4, [[$still, 0, 0]]);
+
+        $this->expectException(InvalidImageException::class);
+        Image::fromBytes($bytes, firstFrame: true);
+    }
+
     public function testAFrameOutsideTheCanvasIsRejected(): void
     {
         $this->expectException(InvalidImageException::class);

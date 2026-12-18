@@ -16,6 +16,18 @@ enum Format: string
         return $this->value;
     }
 
+    /** Whether this installation of GD has the codec for this format. */
+    public function isSupported(): bool
+    {
+        $codec = match ($this) {
+            self::Jpeg => IMG_JPG,
+            self::Png => IMG_PNG,
+            self::Webp => IMG_WEBP,
+        };
+
+        return (imagetypes() & $codec) !== 0;
+    }
+
     public function extension(): string
     {
         return match ($this) {

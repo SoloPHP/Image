@@ -57,6 +57,14 @@ file_put_contents("/path/to/preview.{$preview->extension()}", $preview->bytes);
 orientation. `resize()` keeps the aspect ratio and never enlarges. Each result carries its
 bytes, format, MIME type, extension and dimensions, and `$image` stays as it was decoded.
 
+For several widths in the same format, use `encodeWidths()` (unreleased). It calculates
+each height from the original aspect ratio and reuses the encoding when bounds give the same size.
+
+```php
+$variants = $image->encodeWidths([150, 300, 400, 800, 1400]);
+$thumbnail = $variants[150]; // EncodedImage, at most 150 pixels wide
+```
+
 For an icon of an exact size, `contain()` fits the whole picture and centres it on transparent margins:
 
 ```php

@@ -8,16 +8,22 @@ use GdImage;
 use Solo\Image\Internal\Decoder;
 use Solo\Image\Internal\Encoder;
 use Solo\Image\Internal\Raster;
+use Solo\Image\Internal\Size;
 
 /** An immutable still image. Its pixels never change, so one decoded source can produce many variants. */
 final readonly class Image
 {
+    private Size $size;
+
     /**
      * A quarter turn for EXIF orientation is expensive on a full-size photo, so it stays pending in $turn,
      * in degrees, until it can be done on a resized copy. Until then the pixels lie on their side.
      */
     private function __construct(private GdImage $pixels, private int $turn, private bool $opaque)
     {
+        $this->size = $turn === 0
+            ? new Size(imagesx($pixels), imagesy($pixels))
+            : new Size(imagesy($pixels), imagesx($pixels));
     }
 
     /**
@@ -31,12 +37,12 @@ final readonly class Image
 
     public function width(): int
     {
-        return $this->turn === 0 ? imagesx($this->pixels) : imagesy($this->pixels);
+        return $this->size->width;
     }
 
     public function height(): int
     {
-        return $this->turn === 0 ? imagesy($this->pixels) : imagesx($this->pixels);
+        return $this->size->height;
     }
 
     /**
@@ -46,9 +52,7 @@ final readonly class Image
      */
     public function resize(?int $width = null, ?int $height = null, bool $fast = false): self
     {
-        [$fitWidth, $fitHeight] = Raster::fit($this->width(), $this->height(), $width, $height, false);
-
-        return $this->scale($fitWidth, $fitHeight, $fast);
+        return $this->scale($this->size->fit($width, $height), $fast);
     }
 
     /**
@@ -57,20 +61,19 @@ final readonly class Image
      */
     public function contain(int $width, int $height, bool $upscale = true): self
     {
-        if ($width < 1 || $height < 1) {
-            throw new \InvalidArgumentException('Canvas size must be positive');
-        }
-        [$fitWidth, $fitHeight] = Raster::fit($this->width(), $this->height(), $width, $height, $upscale);
-        $image = $this->scale($fitWidth, $fitHeight);
-        if ($fitWidth === $width && $fitHeight === $height) {
-            return $image;
+        $canvas = new Size($width, $height);
+        $fit = $this->size->fit($width, $height, $upscale);
+        if ($fit == $canvas) {
+            return $this->scale($fit);
         }
 
+        // Resample straight onto the canvas unless we need a smaller copy to rotate first.
+        $image = $this->turn === 0 ? $this : $this->scale($fit);
         $pixels = Raster::turn($image->pixels, $image->turn);
-        $x = intdiv($width - $fitWidth, 2);
-        $y = intdiv($height - $fitHeight, 2);
+        $x = intdiv($canvas->width - $fit->width, 2);
+        $y = intdiv($canvas->height - $fit->height, 2);
 
-        return new self(Raster::place($pixels, $width, $height, $x, $y), 0, false);
+        return new self(Raster::place($pixels, $canvas->width, $canvas->height, $x, $y, $fit), 0, false);
     }
 
     /**
@@ -90,19 +93,42 @@ final readonly class Image
     }
 
     /**
-     * @param positive-int $width
-     * @param positive-int $height
+     * Encodes a set of width variants, deriving each from the next larger image. Dimensions are always
+     * calculated from this image so rounding does not accumulate. Equal sizes share one encoded result.
+     *
+     * @param int[] $widths Positive width bounds, in any order.
+     * @return array<positive-int, EncodedImage> Keyed by requested width, largest first.
      */
-    private function scale(int $width, int $height, bool $fast = false): self
+    public function encodeWidths(
+        array $widths,
+        Format $format = Format::Webp,
+        int $quality = 82,
+        bool $fast = false,
+    ): array {
+        $variants = [];
+        $image = $this;
+        $encoded = null;
+        foreach ($this->size->forWidths($widths) as $bound => $size) {
+            if ($encoded === null || $encoded->width !== $size->width) {
+                $image = $image->scale($size, $fast);
+                $encoded = $image->encode($format, $quality);
+            }
+            $variants[$bound] = $encoded;
+        }
+
+        return $variants;
+    }
+
+    private function scale(Size $size, bool $fast = false): self
     {
-        if ($width === $this->width() && $height === $this->height()) {
+        if ($size == $this->size) {
             return $this;
         }
 
         // Pixels that lie on their side take the size the other way round.
         $pixels = $this->turn === 0
-            ? Raster::resize($this->pixels, $width, $height, $fast && $this->opaque)
-            : Raster::resize($this->pixels, $height, $width, $fast && $this->opaque);
+            ? Raster::resize($this->pixels, $size->width, $size->height, $fast && $this->opaque)
+            : Raster::resize($this->pixels, $size->height, $size->width, $fast && $this->opaque);
 
         return new self(Raster::turn($pixels, $this->turn), 0, $this->opaque);
     }

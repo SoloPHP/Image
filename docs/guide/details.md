@@ -101,7 +101,7 @@ Only pixels are written. EXIF, GPS, XMP and ICC color profiles of the source are
 `Limits` are checks on the input, not a memory budget:
 
 - `maxBytes` is compared with the length of the input before anything is parsed.
-- `maxPixels` is compared with width × height as the headers declare them, before GD allocates a raster. The decoders refuse a file whose pixel data disagrees with its headers.
+- `maxPixels` is compared with width × height as the headers declare them, before EXIF parsing, frame extraction or raster allocation. The decoders refuse a file whose pixel data disagrees with its headers.
 
 A decoded image takes about 4 bytes per pixel: a 12-megapixel photo holds about 48 MB, and the default limit of 20 million pixels allows about 80 MB for one image. Some steps need more while they run:
 
@@ -112,7 +112,8 @@ A decoded image takes about 4 bytes per pixel: a 12-megapixel photo holds about 
 | Palette or color-key source | A second copy of the image |
 | `encode(Format::Jpeg)` of a PNG or WebP source | A copy of the image on white |
 | `resize()` | The pixels of the result, kept as long as the result lives |
-| `contain()` with margins | The fitted picture and the canvas, which the result keeps |
+| `contain()` with margins | The canvas itself. A pending quarter turn also needs a fitted copy for rotation. |
+| `encodeWidths()` | The source, the current and next resized images while resampling, and the distinct encoded results |
 | First frame of a WebP smaller than its canvas | The frame and the canvas |
 
 Running out of PHP's `memory_limit` is a fatal error, not an exception. Choose `maxPixels` so that a worker can decode the largest source, 8 bytes per pixel for PNG, and hold it together with its largest variant. Let images go out of scope when their variants are made.

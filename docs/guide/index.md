@@ -14,8 +14,8 @@ PHP 8.3+ is required, with the `gd` and `exif` extensions. Version 1.0 is a rele
 composer require "solophp/image:^1.0@rc"
 ```
 
-GD must be built with the formats you use. Check with `gd_info()`: it reports
-`JPEG Support`, `PNG Support` and `WebP Support`. A missing codec raises
+GD must be built with the formats you use. Check with `gd_info()` or with
+`Format::Webp->isSupported()` for a single format. A missing codec raises
 `UnsupportedFormatException` when an image needs it.
 
 ## Decode an image
@@ -137,19 +137,26 @@ not matter. Each resized variant holds its own pixels until it goes out of
 scope. Let `$source` go when the last variant is made: a decoded photo takes
 about 4 bytes per pixel.
 
-Resizing reads every pixel of the image it is called on, so a small variant made
-from a large one costs a fraction of one made from the source:
+### One format at several widths
 
 ```php
-$large = $source->resize(width: 1400);
-$medium = $large->resize(width: 800);
-$small = $medium->resize(width: 300);
+$variants = $source->encodeWidths([150, 300, 400, 800, 1400], Format::Webp, quality: 82);
+
+foreach ($variants as $bound => $variant) {
+    $storage->put("photos/{$id}-{$bound}.webp", $variant->bytes);
+}
 ```
 
-For a 12-megapixel photo and five widths from 1400 down to 150 that halves the
-time. The pictures differ from the direct ones only in fine detail, but rounding
-happens at every step, so the side that follows from the aspect ratio can come
-out a pixel smaller.
+The keys are the requested widths, largest first. A 600-pixel source gives
+the same 600-pixel result for `800` and `1400`, encoded only once. Use
+`$variant->width` for the actual pixel width in an HTML `srcset`.
+
+Each smaller picture is resampled from the previous one, before encoding.
+This saves work on large photos and can soften fine detail. The dimensions
+always come from the original aspect ratio. A 1500 × 1000 source gives
+400 × 266 and 300 × 200. Calling `resize(300)` on the 400 × 266 copy would
+round down again to 300 × 199. Use independent calls to `resize()` when
+each variant should sample the original pixels directly.
 
 ## Animated input
 

@@ -7,6 +7,7 @@ namespace Solo\Image\Tests;
 use GdImage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Solo\Image\Exception\ImageException;
 use Solo\Image\Format;
 use Solo\Image\Image;
 
@@ -91,6 +92,14 @@ final class ContainTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
         $image->contain($width, $height);
+    }
+
+    public function testImpossibleCanvasIsRejectedBeforeFittingOrAllocating(): void
+    {
+        $source = Image::fromBytes(self::opaque(4, 3, Format::Png));
+
+        $this->expectException(ImageException::class);
+        $source->contain(PHP_INT_MAX, PHP_INT_MAX);
     }
 
     /**

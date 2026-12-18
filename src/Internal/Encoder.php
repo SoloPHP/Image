@@ -26,12 +26,7 @@ final class Encoder
             throw new \InvalidArgumentException('Quality must be between 0 and 100');
         }
 
-        $codec = match ($format) {
-            Format::Jpeg => IMG_JPG,
-            Format::Png => IMG_PNG,
-            Format::Webp => IMG_WEBP,
-        };
-        if ((imagetypes() & $codec) === 0) {
+        if (!$format->isSupported()) {
             throw new UnsupportedFormatException('GD cannot encode the requested format');
         }
 

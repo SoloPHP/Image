@@ -72,7 +72,7 @@ Returns an image of exactly `$width` × `$height`. The picture is scaled to fit 
 
 An image that already has the size is returned as is. A result with margins counts as transparent: encoded as JPEG the margins are white, and as PNG it has an alpha channel.
 
-Throws `InvalidArgumentException` when a side is less than `1`, and `ImageException` when GD cannot allocate or resample the result.
+Throws `InvalidArgumentException` when a side is less than `1`. A canvas above 2,147,483,647 pixels raises `ImageException` before fitting. GD allocation and resampling failures also raise `ImageException`. Choose practical output dimensions for your memory budget. Input limits apply only to decoding.
 
 ### encode()
 
@@ -92,9 +92,26 @@ No metadata of the source is written. The call does not touch PHP's output buffe
 
 Throws `InvalidArgumentException` when `$quality` is outside `0` to `100`, for every format. Throws `UnsupportedFormatException` when GD is built without the codec, and `ImageException` when encoding fails, for example for a WebP wider or higher than 16383 pixels.
 
+### encodeWidths()
+
+```php
+public function encodeWidths(
+    array $widths,
+    Format $format = Format::Webp,
+    int $quality = 82,
+    bool $fast = false,
+): array
+```
+
+Accepts positive integer width bounds in any order. Returns an array of `EncodedImage` objects keyed by the requested widths in descending order. Repeated bounds give one entry. An empty array gives an empty result.
+
+Each size matches `resize(width: $bound)` on the original image. To reduce work, each smaller image is resampled from the previous one. Fine detail can therefore differ from independent calls to `resize()`. The encoder runs once per distinct output size. Bounds at or above the original width all share the same result.
+
+The format and quality follow `encode()`, and `$fast` follows `resize()`. Invalid width entries raise `InvalidArgumentException` before processing starts. If resizing or encoding fails, the exception propagates and the caller receives no partial set.
+
 ## EncodedImage
 
-The result of `Image::encode()` and `Optimizer::optimize()`. Applications receive it and do not construct it.
+The result of `Image::encode()`, each entry from `Image::encodeWidths()` and any candidate returned by `Optimizer::optimize()`. Applications receive it and do not construct it.
 
 | Member | Type | Meaning |
 |---|---|---|
@@ -118,7 +135,10 @@ A string-backed enum whose values are MIME types.
 ```php
 public function mimeType(): string
 public function extension(): string
+public function isSupported(): bool
 ```
+
+`isSupported()` checks whether the current GD build includes the codec for this format. For example, `Format::Webp->isSupported()` checks WebP support without decoding an image.
 
 `mimeType()` returns the case's value. As with any backed enum, `Format::tryFrom('image/webp')` turns a MIME type into a case, or `null` for a type that is not supported.
 

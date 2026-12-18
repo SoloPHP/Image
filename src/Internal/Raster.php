@@ -73,36 +73,6 @@ final class Raster
     }
 
     /**
-     * The size that fits inside the bounds with the aspect ratio kept. The side that constrains takes its bound
-     * exactly and the other is rounded down, to at least one pixel. Without $upscale, the source size is a bound too.
-     *
-     * @return array{positive-int, positive-int}
-     */
-    public static function fit(int $sourceWidth, int $sourceHeight, ?int $width, ?int $height, bool $upscale): array
-    {
-        if ($width === null && $height === null) {
-            throw new \InvalidArgumentException('At least one resize bound is required');
-        }
-        if (($width !== null && $width < 1) || ($height !== null && $height < 1)) {
-            throw new \InvalidArgumentException('Resize bounds must be positive');
-        }
-
-        $targetWidth = $width ?? $sourceWidth;
-        $targetHeight = $height ?? $sourceHeight;
-        if (!$upscale) {
-            $targetWidth = min($targetWidth, $sourceWidth);
-            $targetHeight = min($targetHeight, $sourceHeight);
-        }
-        if ($targetWidth * $sourceHeight <= $targetHeight * $sourceWidth) {
-            $targetHeight = max(1, intdiv($sourceHeight * $targetWidth, $sourceWidth));
-        } else {
-            $targetWidth = max(1, intdiv($sourceWidth * $targetHeight, $sourceHeight));
-        }
-
-        return [max(1, $targetWidth), max(1, $targetHeight)];
-    }
-
-    /**
      * Returns the source itself when it already has the size: images are never modified, so sharing is safe.
      * imagecopyresampled() averages every source pixel, weighted by its alpha. $fast, meant for reducing opaque
      * pixels, uses GD's bilinear scaler instead: it reads four source pixels per result pixel, so it skips most
@@ -113,9 +83,7 @@ final class Raster
      */
     public static function resize(GdImage $source, int $width, int $height, bool $fast = false): GdImage
     {
-        $sourceWidth = imagesx($source);
-        $sourceHeight = imagesy($source);
-        if ($width === $sourceWidth && $height === $sourceHeight) {
+        if ($width === imagesx($source) && $height === imagesy($source)) {
             return $source;
         }
 
@@ -130,12 +98,7 @@ final class Raster
             return $image;
         }
 
-        $image = self::canvas($width, $height);
-        if (!imagecopyresampled($image, $source, 0, 0, 0, 0, $width, $height, $sourceWidth, $sourceHeight)) {
-            throw new ImageException('Could not resize the image');
-        }
-
-        return $image;
+        return self::resample($source, self::canvas($width, $height), 0, 0, $width, $height);
     }
 
     /**
@@ -145,12 +108,36 @@ final class Raster
      * @param positive-int $width
      * @param positive-int $height
      */
-    public static function place(GdImage $image, int $width, int $height, int $x, int $y): GdImage
-    {
+    public static function place(
+        GdImage $image,
+        int $width,
+        int $height,
+        int $x,
+        int $y,
+        ?Size $fit = null,
+    ): GdImage {
         $canvas = self::canvas($width, $height);
         imagefilledrectangle($canvas, 0, 0, $width - 1, $height - 1, 0x7F000000);
+        if ($fit !== null && ($fit->width !== imagesx($image) || $fit->height !== imagesy($image))) {
+            return self::resample($image, $canvas, $x, $y, $fit->width, $fit->height);
+        }
         if (!imagecopy($canvas, $image, $x, $y, 0, 0, imagesx($image), imagesy($image))) {
             throw new ImageException('Could not copy the image');
+        }
+
+        return $canvas;
+    }
+
+    private static function resample(
+        GdImage $source,
+        GdImage $canvas,
+        int $x,
+        int $y,
+        int $width,
+        int $height,
+    ): GdImage {
+        if (!imagecopyresampled($canvas, $source, $x, $y, 0, 0, $width, $height, imagesx($source), imagesy($source))) {
+            throw new ImageException('Could not resize the image');
         }
 
         return $canvas;

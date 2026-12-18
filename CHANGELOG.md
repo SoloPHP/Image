@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Image::encodeWidths()` generates several width variants in one format. It calculates dimensions from the original aspect ratio, resamples from larger variants and shares one result across bounds that produce the same size.
+- `Format::isSupported()` checks which codecs the current GD build provides.
+
+### Fixed
+
+- Check the pixel limit before reading EXIF or reconstructing the first WebP frame. Reject truncated chunks anywhere in the selected frame, including after its image data.
+- Reject impossible canvas sizes with `ImageException` before the fitting arithmetic can overflow.
+
+### Changed
+
+- Read JPEG orientation from the first APP1 segment when it contains EXIF. Keep the full JPEG fallback for files with another APP1 segment before EXIF.
+- Reduce temporary memory when extracting WebP frames and when resampling directly onto a padded canvas.
+- Update the documentation build to VitePress 2.0.0-alpha.21 and Vite 8.4.4.
+
 ## 1.0.0-RC2
 
 ### Added

@@ -78,39 +78,13 @@ final class RasterTest extends TestCase
         self::assertSame(0xFF0000, imagecolorat($source, 2, 0));
     }
 
-    public function testBothBoundsAreRespectedWithoutUpscaling(): void
+    public function testResizeLeavesTheSourceUntouched(): void
     {
-        self::assertSame([60, 40], Raster::fit(120, 80, 100, 40, false));
-        self::assertSame([120, 80], Raster::fit(120, 80, 500, 500, false));
-        self::assertSame([120, 80], Raster::fit(120, 80, 120, null, false));
-
         $source = Fixtures::canvas(120, 80);
         $image = Raster::resize($source, 60, 40);
         self::assertSame([60, 40], [imagesx($image), imagesy($image)]);
         self::assertSame([120, 80], [imagesx($source), imagesy($source)]);
         self::assertSame($source, Raster::resize($source, 120, 80));
-    }
-
-    public function testUpscalingFillsTheConstrainingBound(): void
-    {
-        self::assertSame([300, 200], Raster::fit(120, 80, 300, 300, true));
-        self::assertSame([20, 30], Raster::fit(80, 120, 30, 30, true));
-        self::assertSame([100, 33], Raster::fit(3, 1, 100, 100, true));
-    }
-
-    public function testTheConstrainingWidthIsExactDespiteFloatingPointRounding(): void
-    {
-        self::assertSame([58, 29], Raster::fit(100, 50, 58, null, false));
-    }
-
-    public function testAHeightBoundAloneFitsPortraitImages(): void
-    {
-        self::assertSame([40, 60], Raster::fit(80, 120, null, 60, false));
-    }
-
-    public function testVeryThinImagesKeepAtLeastOnePixel(): void
-    {
-        self::assertSame([1, 1], Raster::fit(100, 1, 1, null, false));
     }
 
     public function testFastResizeKeepsOpaqueEdges(): void

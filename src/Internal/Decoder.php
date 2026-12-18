@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Solo\Image\Internal;
 
 use GdImage;
-use Solo\Image\Exception\ImageTooLargeException;
 use Solo\Image\Exception\InvalidImageException;
 use Solo\Image\Exception\UnsupportedFormatException;
 use Solo\Image\Format;
@@ -25,22 +24,8 @@ final class Decoder
      */
     public static function decode(string $bytes, Limits $limits, bool $firstFrame = false): array
     {
-        if (strlen($bytes) > $limits->maxBytes) {
-            throw new ImageTooLargeException("Image exceeds the limit of {$limits->maxBytes} bytes");
-        }
-
-        $metadata = Metadata::inspect($bytes, $firstFrame);
-        // Division avoids overflow from multiplying untrusted dimensions.
-        if ($metadata->width > intdiv($limits->maxPixels, $metadata->height)) {
-            throw new ImageTooLargeException("Image exceeds the limit of {$limits->maxPixels} pixels");
-        }
-
-        $codec = match ($metadata->format) {
-            Format::Jpeg => IMG_JPG,
-            Format::Png => IMG_PNG,
-            Format::Webp => IMG_WEBP,
-        };
-        if ((imagetypes() & $codec) === 0) {
+        $metadata = Metadata::inspect($bytes, $firstFrame, $limits);
+        if (!$metadata->format->isSupported()) {
             throw new UnsupportedFormatException('GD cannot decode the image format');
         }
 
@@ -51,7 +36,7 @@ final class Decoder
         }
 
         $image = Raster::normalize($image);
-        if ($frame !== null && ($frame['width'] !== $metadata->width || $frame['height'] !== $metadata->height)) {
+        if ($frame !== null && (imagesx($image) !== $metadata->width || imagesy($image) !== $metadata->height)) {
             $image = Raster::place($image, $metadata->width, $metadata->height, $frame['x'], $frame['y']);
         }
 
