@@ -54,21 +54,19 @@ final readonly class Size
 
     /**
      * @param array<array-key, mixed> $widths
-     * @return \Generator<positive-int, self> One size per distinct bound, largest first.
+     * @return array<positive-int, self> One size per distinct bound, largest first.
      */
-    public function forWidths(array $widths): \Generator
+    public function forWidths(array $widths): array
     {
-        $unique = [];
+        $sizes = [];
         foreach ($widths as $width) {
             if (!is_int($width) || $width < 1) {
                 throw new \InvalidArgumentException('Widths must be positive integers');
             }
-            $unique[$width] = $width;
+            $sizes[$width] = $this->fit($width, null);
         }
-        rsort($unique, SORT_NUMERIC);
+        krsort($sizes);
 
-        foreach ($unique as $width) {
-            yield $width => $this->fit($width, null);
-        }
+        return $sizes;
     }
 }

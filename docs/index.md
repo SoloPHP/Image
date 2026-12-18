@@ -75,10 +75,8 @@ Each variant has its own pixels, and `$image` stays as it was decoded. Read the
 PHP **8.3+** is required, with the `gd` and `exif` extensions. GD must be built with support for the formats you
 use: JPEG, PNG and WebP.
 
-Version 1.0 is a release candidate, so Composer needs to be told that a pre-release is acceptable:
-
 ```sh
-composer require "solophp/image:^1.0@rc"
+composer require "solophp/image:^1.0"
 ```
 
 Continue with the [getting-started guide](./guide/index.md).

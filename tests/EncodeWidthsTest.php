@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Solo\Image\Tests;
 
-use GdImage;
 use PHPUnit\Framework\TestCase;
 use Solo\Image\Format;
 use Solo\Image\Image;
@@ -47,14 +46,13 @@ final class EncodeWidthsTest extends TestCase
         $canvas = Fixtures::transparent(80, 40);
         imagefilledrectangle($canvas, 0, 0, 79, 19, 0xFF0000);
         $png = Fixtures::encode($canvas, Format::Png);
-        $source = Image::fromBytes(Fixtures::afterIhdr($png, Fixtures::pngChunk('eXIf', Fixtures::tiff(6))));
+        $source = Image::fromBytes(Fixtures::pngWithExif($png, Fixtures::tiff(6)));
         $variants = $source->encodeWidths([10, 20, 80], Format::Png);
 
         foreach ($variants as $bound => $variant) {
             $width = min($bound, 40);
             self::assertSame([$width, 2 * $width], [$variant->width, $variant->height]);
-            $pixels = imagecreatefromstring($variant->bytes);
-            self::assertInstanceOf(GdImage::class, $pixels);
+            $pixels = Fixtures::decode($variant->bytes);
             self::assertSame(0x7F000000, imagecolorat($pixels, 0, 0));
             self::assertSame(0xFF0000, imagecolorat($pixels, $width - 1, 0));
         }

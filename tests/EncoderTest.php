@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Solo\Image\Tests;
 
-use GdImage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Solo\Image\Format;
@@ -28,14 +27,13 @@ final class EncoderTest extends TestCase
         $info = getimagesizefromstring($bytes);
         self::assertIsArray($info);
         self::assertSame([4, 2, $type], array_slice($info, 0, 3));
-        self::assertInstanceOf(GdImage::class, imagecreatefromstring($bytes));
+        Fixtures::decode($bytes);
     }
 
     public function testPngAndWebpPreserveAlpha(): void
     {
         foreach ([Format::Png, Format::Webp] as $format) {
-            $image = imagecreatefromstring(Encoder::encode(Fixtures::transparent(4, 2), $format, 82, false));
-            self::assertInstanceOf(GdImage::class, $image);
+            $image = Fixtures::decode(Encoder::encode(Fixtures::transparent(4, 2), $format, 82, false));
             $pixel = imagecolorat($image, 0, 0);
             self::assertIsInt($pixel);
             self::assertSame(127, ($pixel >> 24) & 0x7F);
@@ -45,8 +43,7 @@ final class EncoderTest extends TestCase
     public function testJpegFlattensTransparencyOnWhiteWithoutChangingTheSource(): void
     {
         $source = Fixtures::transparent(4, 2);
-        $image = imagecreatefromstring(Encoder::encode($source, Format::Jpeg, 100, false));
-        self::assertInstanceOf(GdImage::class, $image);
+        $image = Fixtures::decode(Encoder::encode($source, Format::Jpeg, 100, false));
         self::assertSame(0xFFFFFF, imagecolorat($image, 0, 0));
         self::assertSame(0x7F000000, imagecolorat($source, 0, 0));
     }

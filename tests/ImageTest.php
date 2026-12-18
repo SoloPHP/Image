@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Solo\Image\Tests;
 
-use GdImage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Solo\Image\Exception\AnimatedImageException;
@@ -56,7 +55,7 @@ final class ImageTest extends TestCase
 
     public function testExifIsAppliedBeforeResizingAndRemovedFromOutput(): void
     {
-        $bytes = Fixtures::afterIhdr(self::png(120, 80), Fixtures::pngChunk('eXIf', Fixtures::tiff(6)));
+        $bytes = Fixtures::pngWithExif(self::png(120, 80), Fixtures::tiff(6));
 
         $image = Image::fromBytes($bytes);
         self::assertSame([80, 120], [$image->width(), $image->height()]);
@@ -98,7 +97,7 @@ final class ImageTest extends TestCase
             imagefilledrectangle($canvas, $x, $y, $x + 19, $y + 9, $color);
         }
         $png = Fixtures::encode($canvas, Format::Png);
-        $image = Image::fromBytes(Fixtures::afterIhdr($png, Fixtures::pngChunk('eXIf', Fixtures::tiff($orientation))));
+        $image = Image::fromBytes(Fixtures::pngWithExif($png, Fixtures::tiff($orientation)));
 
         $size = $orientation < 5 ? [40, 20] : [20, 40];
         self::assertSame($size, [$image->width(), $image->height()]);
@@ -109,10 +108,8 @@ final class ImageTest extends TestCase
         self::assertSame($size, [$full->width, $full->height]);
         self::assertSame([intdiv($size[0], 2), intdiv($size[1], 2)], [$half->width, $half->height]);
 
-        $fullPixels = imagecreatefromstring($full->bytes);
-        $halfPixels = imagecreatefromstring($half->bytes);
-        self::assertInstanceOf(GdImage::class, $fullPixels);
-        self::assertInstanceOf(GdImage::class, $halfPixels);
+        $fullPixels = Fixtures::decode($full->bytes);
+        $halfPixels = Fixtures::decode($half->bytes);
         foreach ([[$full, $fullPixels], [$half, $halfPixels]] as [$encoded, $pixels]) {
             $right = $encoded->width - 1;
             self::assertSame($topLeft, imagecolorat($pixels, 0, 0));
@@ -143,8 +140,7 @@ final class ImageTest extends TestCase
         $canvas = Fixtures::transparent(90, 90);
         imagefilledrectangle($canvas, 30, 30, 59, 59, 0xFFFFFF);
         $image = Image::fromBytes(Fixtures::encode($canvas, Format::Png))->resize(width: 26, fast: true);
-        $pixels = imagecreatefromstring($image->encode(Format::Png)->bytes);
-        self::assertInstanceOf(GdImage::class, $pixels);
+        $pixels = Fixtures::decode($image->encode(Format::Png)->bytes);
 
         // Over white, a white square on transparency must stay white: GD's fast scaler would darken its edges.
         for ($y = 0; $y < 26; $y++) {
@@ -160,13 +156,12 @@ final class ImageTest extends TestCase
     public function testTransparencySurvivesOrientationResizingAndEncoding(): void
     {
         $png = Fixtures::encode(Fixtures::transparent(8, 4), Format::Png);
-        $bytes = Fixtures::afterIhdr($png, Fixtures::pngChunk('eXIf', Fixtures::tiff(6)));
+        $bytes = Fixtures::pngWithExif($png, Fixtures::tiff(6));
 
         foreach ([Format::Png, Format::Webp] as $format) {
             $encoded = Image::fromBytes($bytes)->resize(width: 2)->encode($format);
             self::assertSame([2, 4], [$encoded->width, $encoded->height]);
-            $decoded = imagecreatefromstring($encoded->bytes);
-            self::assertInstanceOf(GdImage::class, $decoded);
+            $decoded = Fixtures::decode($encoded->bytes);
             $pixel = imagecolorat($decoded, 1, 3);
             self::assertIsInt($pixel);
             self::assertSame(127, ($pixel >> 24) & 0x7F, $format->name);
@@ -178,8 +173,7 @@ final class ImageTest extends TestCase
         $png = Fixtures::encode(Fixtures::transparent(8, 4), Format::Png);
         $jpeg = Image::fromBytes($png)->encode(Format::Jpeg, 100);
 
-        $decoded = imagecreatefromstring($jpeg->bytes);
-        self::assertInstanceOf(GdImage::class, $decoded);
+        $decoded = Fixtures::decode($jpeg->bytes);
         self::assertSame(0xFFFFFF, imagecolorat($decoded, 4, 2));
     }
 
@@ -189,8 +183,7 @@ final class ImageTest extends TestCase
         imagefilledrectangle($canvas, 0, 0, 7, 7, 0x336699);
         $jpeg = Image::fromBytes(Fixtures::encode($canvas, Format::Jpeg))->resize(width: 4)->encode(Format::Jpeg, 100);
 
-        $decoded = imagecreatefromstring($jpeg->bytes);
-        self::assertInstanceOf(GdImage::class, $decoded);
+        $decoded = Fixtures::decode($jpeg->bytes);
         $pixel = imagecolorat($decoded, 2, 2);
         self::assertIsInt($pixel);
         self::assertEqualsWithDelta(0x33, ($pixel >> 16) & 0xFF, 3);
@@ -205,10 +198,8 @@ final class ImageTest extends TestCase
         $jpeg = Fixtures::encode($canvas, Format::Jpeg);
 
         for ($orientation = 1; $orientation <= 8; $orientation++) {
-            $bytes = substr($jpeg, 0, 2) . "\xff\xe1" . pack('n', 34)
-                . "Exif\0\0" . Fixtures::tiff($orientation) . substr($jpeg, 2);
-            $decoded = imagecreatefromstring(Image::fromBytes($bytes)->encode(Format::Jpeg, 100)->bytes);
-            self::assertInstanceOf(GdImage::class, $decoded);
+            $bytes = Fixtures::jpegWithApp1($jpeg, "Exif\0\0" . Fixtures::tiff($orientation));
+            $decoded = Fixtures::decode(Image::fromBytes($bytes)->encode(Format::Jpeg, 100)->bytes);
             self::assertSame($orientation < 5 ? [16, 8] : [8, 16], [imagesx($decoded), imagesy($decoded)]);
             foreach ([[0, 0], [imagesx($decoded) - 1, imagesy($decoded) - 1]] as [$x, $y]) {
                 $pixel = imagecolorat($decoded, $x, $y);

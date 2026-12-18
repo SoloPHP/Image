@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
+
+First stable release. The public API from RC2 remains compatible. Install with `composer require "solophp/image:^1.0"`.
 
 ### Added
 

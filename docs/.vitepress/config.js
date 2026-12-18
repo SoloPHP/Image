@@ -1,5 +1,7 @@
 import { defineConfig } from 'vitepress'
+import packageJson from '../package.json' with { type: 'json' }
 
+const { version } = packageJson
 const description = 'Immutable GD images for PHP: EXIF orientation, bounded resizing, JPEG/PNG/WebP encoding and smaller-only optimization.'
 
 export default defineConfig({
@@ -22,7 +24,7 @@ export default defineConfig({
       { text: 'Guide', link: '/guide/' },
       { text: 'API', link: '/guide/api' },
       { text: 'Details', link: '/guide/details' },
-      { text: 'v1.0.0-RC2', link: 'https://github.com/SoloPHP/Image/releases' },
+      { text: `v${version}`, link: `https://github.com/SoloPHP/Image/releases/tag/v${version}` },
     ],
 
     sidebar: [

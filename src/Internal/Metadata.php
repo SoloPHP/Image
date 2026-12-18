@@ -19,7 +19,7 @@ final readonly class Metadata
      * @param positive-int $height
      * @param array{bytes: string, x: int, y: int}|null $frame First WebP frame as a still image and its offset.
      */
-    public function __construct(
+    private function __construct(
         public int $width,
         public int $height,
         public Format $format,
@@ -49,7 +49,7 @@ final readonly class Metadata
         }
 
         if ($format === Format::Webp) {
-            return Webp::inspect($bytes, $width, $height, $firstFrame);
+            return new self($width, $height, $format, ...Webp::inspect($bytes, $width, $height, $firstFrame));
         }
 
         $app1 = is_array($segments) ? ($segments['APP1'] ?? null) : null;

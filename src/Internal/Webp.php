@@ -6,7 +6,6 @@ namespace Solo\Image\Internal;
 
 use Solo\Image\Exception\AnimatedImageException;
 use Solo\Image\Exception\InvalidImageException;
-use Solo\Image\Format;
 
 /** @internal Reads a WebP container and, on request, extracts its first frame for GD. */
 final class Webp
@@ -14,8 +13,10 @@ final class Webp
     /**
      * @param positive-int $width
      * @param positive-int $height
+     * @return array{int, array{bytes: string, x: int, y: int}|null} The EXIF orientation and the first frame
+     *                                                               of an animation.
      */
-    public static function inspect(string $bytes, int $width, int $height, bool $firstFrame): Metadata
+    public static function inspect(string $bytes, int $width, int $height, bool $firstFrame): array
     {
         if (!str_starts_with($bytes, 'RIFF') || substr($bytes, 8, 4) !== 'WEBP') {
             throw new InvalidImageException('Invalid WebP container');
@@ -50,7 +51,7 @@ final class Webp
             throw new InvalidImageException('Animated WebP has no frames');
         }
 
-        return new Metadata($width, $height, Format::Webp, ExifOrientation::read($exif), $frame);
+        return [ExifOrientation::read($exif), $frame];
     }
 
     /**

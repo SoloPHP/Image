@@ -103,7 +103,7 @@ final class Raster
 
     /**
      * Puts an image on a transparent canvas with its top left corner at $x, $y. A rectangle, unlike imagefill()'s
-     * flood fill, needs no working memory proportional to the image.
+     * flood fill, needs no working memory proportional to the image. $fit resamples the image to that size.
      *
      * @param positive-int $width
      * @param positive-int $height

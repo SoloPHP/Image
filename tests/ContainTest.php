@@ -57,8 +57,7 @@ final class ContainTest extends TestCase
     {
         $source = Image::fromBytes(self::opaque(16, 8, Format::Jpeg));
 
-        $jpeg = imagecreatefromstring($source->contain(16, 16)->encode(Format::Jpeg, 100)->bytes);
-        self::assertInstanceOf(GdImage::class, $jpeg);
+        $jpeg = Fixtures::decode($source->contain(16, 16)->encode(Format::Jpeg, 100)->bytes);
         self::assertSame(0xFFFFFF, imagecolorat($jpeg, 8, 0));
 
         // Byte 25 of a PNG is its color type: 2 is RGB, 6 is RGBA.
@@ -68,7 +67,7 @@ final class ContainTest extends TestCase
 
     public function testOrientationIsAppliedBeforeFitting(): void
     {
-        $bytes = Fixtures::afterIhdr(self::opaque(120, 80, Format::Png), Fixtures::pngChunk('eXIf', Fixtures::tiff(6)));
+        $bytes = Fixtures::pngWithExif(self::opaque(120, 80, Format::Png), Fixtures::tiff(6));
         $pixels = self::pixels(Image::fromBytes($bytes)->contain(60, 60));
 
         // Turned upright the picture is 80 × 120, so it fits as 40 × 60, ten columns from the left.
@@ -116,10 +115,7 @@ final class ContainTest extends TestCase
 
     private static function pixels(Image $image): GdImage
     {
-        $pixels = imagecreatefromstring($image->encode(Format::Png)->bytes);
-        self::assertInstanceOf(GdImage::class, $pixels);
-
-        return $pixels;
+        return Fixtures::decode($image->encode(Format::Png)->bytes);
     }
 
     private static function alpha(GdImage $pixels, int $x, int $y): int

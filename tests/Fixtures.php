@@ -55,6 +55,14 @@ final class Fixtures
         return $bytes;
     }
 
+    public static function decode(string $bytes): GdImage
+    {
+        $image = imagecreatefromstring($bytes);
+        Assert::assertInstanceOf(GdImage::class, $image);
+
+        return $image;
+    }
+
     /** A little-endian TIFF block whose only tag is the orientation. */
     public static function tiff(int $orientation): string
     {
@@ -71,6 +79,17 @@ final class Fixtures
     public static function afterIhdr(string $png, string $chunks): string
     {
         return substr($png, 0, 33) . $chunks . substr($png, 33);
+    }
+
+    public static function pngWithExif(string $png, string $tiff): string
+    {
+        return self::afterIhdr($png, self::pngChunk('eXIf', $tiff));
+    }
+
+    /** Puts an APP1 segment, which holds EXIF or XMP, right after the JPEG start marker. */
+    public static function jpegWithApp1(string $jpeg, string $payload): string
+    {
+        return substr($jpeg, 0, 2) . "\xff\xe1" . pack('n', strlen($payload) + 2) . $payload . substr($jpeg, 2);
     }
 
     public static function webpChunk(string $type, string $payload): string

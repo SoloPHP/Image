@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Solo\Image\Tests;
 
-use GdImage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Solo\Image\Exception\AnimatedImageException;
@@ -29,8 +28,7 @@ final class FirstFrameTest extends TestCase
 
         $image = Image::fromBytes($bytes, firstFrame: true);
         self::assertSame([10, 8], [$image->width(), $image->height()]);
-        $pixels = imagecreatefromstring($image->encode(Format::Png)->bytes);
-        self::assertInstanceOf(GdImage::class, $pixels);
+        $pixels = Fixtures::decode($image->encode(Format::Png)->bytes);
         self::assertSame(0x336699, imagecolorat($pixels, 9, 7));
 
         $this->expectException(AnimatedImageException::class);
@@ -66,8 +64,7 @@ final class FirstFrameTest extends TestCase
 
         $image = Image::fromBytes($bytes, firstFrame: true);
         self::assertSame([20, 20], [$image->width(), $image->height()]);
-        $pixels = imagecreatefromstring($image->encode(Format::Png)->bytes);
-        self::assertInstanceOf(GdImage::class, $pixels);
+        $pixels = Fixtures::decode($image->encode(Format::Png)->bytes);
 
         $red = imagecolorat($pixels, $x + 3, $y + 2);
         self::assertIsInt($red);

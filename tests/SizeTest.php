@@ -41,9 +41,7 @@ final class SizeTest extends TestCase
 
     public function testWidthBoundsAreValidatedBeforeReturningAnySizes(): void
     {
-        $sizes = (new Size(120, 80))->forWidths([120, '60']);
-
         $this->expectException(\InvalidArgumentException::class);
-        $sizes->rewind();
+        (new Size(120, 80))->forWidths([120, '60']);
     }
 }

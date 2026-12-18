@@ -56,7 +56,7 @@ final class MetadataTest extends TestCase
     {
         $jpeg = $this->withExif(Format::Jpeg, Fixtures::tiff(6));
         $xmp = "http://ns.adobe.com/xap/1.0/\0<x:xmpmeta/>";
-        $bytes = substr($jpeg, 0, 2) . "\xff\xe1" . pack('n', strlen($xmp) + 2) . $xmp . substr($jpeg, 2);
+        $bytes = Fixtures::jpegWithApp1($jpeg, $xmp);
 
         self::assertSame(6, Metadata::inspect($bytes)->orientation);
     }
@@ -181,9 +181,8 @@ final class MetadataTest extends TestCase
         $bytes = $this->image($format);
 
         return match ($format) {
-            Format::Jpeg => substr($bytes, 0, 2) . "\xff\xe1" . pack('n', strlen($tiff) + 8)
-                . "Exif\0\0" . $tiff . substr($bytes, 2),
-            Format::Png => Fixtures::afterIhdr($bytes, Fixtures::pngChunk('eXIf', $tiff)),
+            Format::Jpeg => Fixtures::jpegWithApp1($bytes, "Exif\0\0" . $tiff),
+            Format::Png => Fixtures::pngWithExif($bytes, $tiff),
             Format::Webp => self::webpWithExif($bytes, $tiff),
         };
     }

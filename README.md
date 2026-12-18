@@ -31,10 +31,8 @@ rejected unless you ask for their first frame with `Image::fromBytes($bytes, fir
 
 ## Installation
 
-Version 1.0 is a release candidate, so Composer needs to be told that a pre-release is acceptable:
-
 ```bash
-composer require "solophp/image:^1.0@rc"
+composer require "solophp/image:^1.0"
 ```
 
 ## Quick start
@@ -57,7 +55,7 @@ file_put_contents("/path/to/preview.{$preview->extension()}", $preview->bytes);
 orientation. `resize()` keeps the aspect ratio and never enlarges. Each result carries its
 bytes, format, MIME type, extension and dimensions, and `$image` stays as it was decoded.
 
-For several widths in the same format, use `encodeWidths()` (unreleased). It calculates
+For several widths in the same format, use `encodeWidths()`. It calculates
 each height from the original aspect ratio and reuses the encoding when bounds give the same size.
 
 ```php

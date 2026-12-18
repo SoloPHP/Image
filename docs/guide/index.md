@@ -8,10 +8,10 @@ and keeps the result only when it is smaller.
 
 ## Install
 
-PHP 8.3+ is required, with the `gd` and `exif` extensions. Version 1.0 is a release candidate, so Composer needs to be told that a pre-release is acceptable:
+PHP 8.3+ is required, with the `gd` and `exif` extensions.
 
 ```sh
-composer require "solophp/image:^1.0@rc"
+composer require "solophp/image:^1.0"
 ```
 
 GD must be built with the formats you use. Check with `gd_info()` or with
